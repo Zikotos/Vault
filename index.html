@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vault — Budget and expense manager</title>
+<meta name="claude:search" content="Vault is a personal expense and budget manager with a dark dashboard, in Arabic, French and English. You record income, expenses, transfers, budgets, bills and savings goals, and see charts. It is a finance tracker.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
+<style>
+:root{--bg:#0d100f;--panel:#151a18;--panel2:#1c2320;--line:#283029;--text:#eef3ef;--mut:#8e9b93;--ac:#a8f06a;--bad:#ff7d7d;--teal:#5ee6c8;--gold:#f2c96b;color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0}
+/* page text is not selectable; only the typing fields are */
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:default}
+input,textarea{-webkit-user-select:text;user-select:text}
+/* no vertical scrollbar; wheel, touch and keyboard scrolling still work */
+html,body,aside{scrollbar-width:none;-ms-overflow-style:none}
+html::-webkit-scrollbar,body::-webkit-scrollbar,aside::-webkit-scrollbar{display:none}
+body{background:var(--bg);color:var(--text);font:14px/1.5 "IBM Plex Sans Arabic",system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:7px 12px}
+button:hover{border-color:var(--ac)}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+input,select{background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:8px 10px;width:100%;min-width:0}
+.pri{background:var(--ac);color:#10200a;border-color:var(--ac);font-weight:600}
+.num{direction:ltr;unicode-bidi:isolate;display:inline-block}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:100vh}
+aside{position:sticky;top:0;height:100vh;overflow-y:auto;background:var(--panel);border-right:1px solid var(--line);padding:18px 12px;display:flex;flex-direction:column;gap:4px}
+.logo{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:700;padding:0 6px 14px}
+.logo svg{width:32px;height:32px}
+.nav{display:flex;flex-direction:column;gap:3px}
+.nav button{background:none;border-color:transparent;text-align:start;color:var(--mut)}
+.nav button.on{color:var(--text);background:linear-gradient(90deg,#2b3d1f,#56812f);border-color:#3e5a27}
+.nav.bottom{margin-top:auto;padding-top:12px}
+.who{padding:10px;border:1px solid var(--line);border-radius:12px;font-size:12px;color:var(--mut)}
+.who b{display:block;color:var(--text);font-size:14px}
+main{padding:16px;min-width:0}
+/* the sidebar stays on the left in every language; text inside keeps its own direction */
+.app{direction:ltr}
+html[dir=rtl] aside,html[dir=rtl] main{direction:rtl}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+header h1{font-size:19px;margin-inline-end:auto}
+.month{display:flex;gap:4px;align-items:center}
+.month span{min-width:105px;text-align:center}
+@media(max-width:800px){.app{display:block}.nav.bottom{padding-top:4px}aside{position:static;height:auto;border:0;border-bottom:1px solid var(--line)}.nav{flex-direction:row;overflow-x:auto}.nav button{white-space:nowrap}.who{display:none}}
+</style>
+<style>
+[hidden]{display:none!important}
+.brand{background:none;border:0;display:flex;align-items:center;gap:10px;font-weight:700}
+.land{position:relative;overflow:hidden;isolation:isolate}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+.land::before,.land::after{content:"";position:absolute;z-index:-1;width:620px;height:620px;border-radius:50%;filter:blur(120px);opacity:.22;animation:drift 14s ease-in-out infinite alternate}
+.land::before{background:#7fd63c;top:-260px;left:-160px}
+.land::after{background:#2fc9ac;top:240px;right:-260px;animation-delay:-7s}
+@keyframes drift{to{transform:translate(90px,70px) scale(1.12)}}
+.top{display:flex;align-items:center;gap:10px;padding-top:18px;padding-bottom:18px;font-size:20px;font-weight:700;animation:rise .6s both}
+.top svg{width:34px;height:34px}.top span{margin-inline-end:auto}
+.top button{font-size:14px}
+.cta{padding:13px 26px;border-radius:12px;font-size:15px;transition:transform .2s,box-shadow .2s}
+.cta:hover{transform:translateY(-2px)}
+.cta.pri:hover{box-shadow:0 10px 30px #a8f06a55}
+.hero{text-align:center;padding:56px 0 34px}
+.hero>*{animation:rise .8s both}
+.pill{display:inline-block;border:1px solid #3e5a27;background:#a8f06a14;color:var(--ac);border-radius:99px;padding:5px 14px;font-size:13px;margin-bottom:20px}
+.hero h1{font-size:clamp(34px,7vw,66px);line-height:1.15;margin-bottom:18px;text-wrap:balance;animation-delay:.1s}
+.hero h1 em{font-style:normal;background:linear-gradient(90deg,#a8f06a,#5ee6c8,#a8f06a);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 5s linear infinite}
+@keyframes shine{to{background-position:-200% 0}}
+.hero p{color:var(--mut);font-size:clamp(15px,2vw,18px);max-width:580px;margin:0 auto 28px;animation-delay:.2s}
+.hero .btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;animation-delay:.3s}
+@keyframes rise{from{opacity:0;transform:translateY(24px)}}
+.stage{position:relative;max-width:900px;margin:0 auto 90px;perspective:1400px;animation:rise 1s .4s both}
+.mock{will-change:transform;direction:ltr;border:1px solid #35432f;border-radius:20px;background:linear-gradient(180deg,#171e1a,#111513);padding:16px;box-shadow:0 40px 90px #000a,0 0 0 6px #ffffff08;transform:rotateX(9deg);transition:transform .18s ease-out}
+.mhead{display:flex;gap:6px;align-items:center;margin-bottom:14px;color:var(--mut);font-size:12px}
+.mhead i{width:9px;height:9px;border-radius:50%;background:#3a453e}.mhead span{margin-left:12px}
+.mk{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:10px}
+.mk div{border:1px solid var(--line);border-radius:12px;padding:12px;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 22%,var(--panel)),var(--panel));min-width:0}
+.mk small{display:block;color:var(--mut)}.mk b{font-size:clamp(14px,2.6vw,22px)}
+.mb{display:grid;grid-template-columns:2fr 1fr;gap:10px}
+.mb>div{border:1px solid var(--line);border-radius:12px;padding:14px;height:190px}
+.mbars{display:flex;align-items:flex-end;gap:7px}
+.mbars i{flex:1;height:var(--h);border-radius:6px;background:#2b362f;transform-origin:bottom;animation:grow 1s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--d)}
+.mbars i.hi{background:var(--ac);box-shadow:0 0 22px #a8f06a66}
+@keyframes grow{from{transform:scaleY(0)}}
+.mdonut{display:grid;place-items:center}
+.mdonut svg{width:140px;max-width:100%}
+.mdonut circle{animation:draw 1.4s 1s ease-out both}
+@keyframes draw{from{stroke-dasharray:0 100}}
+.float{position:absolute;background:#1d2621ee;border:1px solid #3e5a27;border-radius:14px;padding:10px 16px;font-size:13px;box-shadow:0 18px 40px #0008;animation:bob 5s ease-in-out infinite}
+.float b{display:block;font-size:16px}
+.f1{top:-24px;right:-10px}.f2{bottom:-26px;left:-10px;animation-delay:-2.5s}
+@keyframes bob{50%{transform:translateY(-12px)}}
+.sec{padding:34px 0}
+.sec>h2{text-align:center;font-size:clamp(24px,4vw,36px);margin-bottom:28px;text-wrap:balance}
+.feat{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.card{background:linear-gradient(180deg,#1a211d,#131715);border:1px solid var(--line);border-radius:18px;padding:22px;transition:transform .25s,border-color .25s}
+.card:hover{transform:translateY(-6px);border-color:#5d8c35}
+.card svg{width:42px;height:42px;padding:9px;border-radius:12px;background:#a8f06a1c;margin-bottom:14px;fill:none;stroke:var(--ac);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.card h3{font-size:17px;margin-bottom:6px}.card p{color:var(--mut)}
+.steps .card b{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--ac);color:#10200a;margin-bottom:14px}
+details{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:14px 18px;margin:0 auto 10px;max-width:720px}
+summary{cursor:pointer;font-weight:600}details p{color:var(--mut);padding-top:8px}
+.final{text-align:center;border:1px solid #3e5a27;border-radius:26px;padding:48px 20px;margin-top:30px;background:radial-gradient(circle at 50% 0,#a8f06a2e,transparent 70%),var(--panel)}
+.final h2{font-size:clamp(24px,4vw,36px);margin-bottom:20px}
+.foot{text-align:center;color:var(--mut);font-size:12px;padding:30px 0}
+.rv{opacity:0;transform:translateY(34px);transition:opacity .7s,transform .7s}
+.rv.in{opacity:1;transform:none}
+.card.rv.in:hover{transform:translateY(-6px)}
+@media(max-width:700px){.mb{grid-template-columns:1fr}.mdonut{display:none!important}.float{display:none}.mock{transform:none}.top button{padding:7px 10px}}
+</style>
+<div class="land" id="landing" hidden></div>
+<div class="app">
+<aside>
+ <button class="logo brand" data-a="home"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#a8f06a"/><circle cx="16" cy="16" r="8" fill="none" stroke="#10200a" stroke-width="2.5"/><path d="M16 11v5l4 3" fill="none" stroke="#10200a" stroke-width="2.5" stroke-linecap="round"/></svg>Vault</button>
+ <input id="quick" type="search" aria-label="search">
+ <nav class="nav" id="nav"></nav>
+ <nav class="nav bottom" id="nav2"></nav>
+ <div class="who" id="who"></div>
+</aside>
+<main>
+ <header>
+  <h1 id="title"></h1>
+  <div class="month"><button data-a="prevM" aria-label="previous month">‹</button><span id="monthName" class="num"></span><button data-a="nextM" aria-label="next month">›</button></div>
+  <button data-a="notif" id="notifBtn"></button>
+  <button data-a="exportCsv" id="expBtn"></button>
+  <button class="pri" data-a="addTx" id="addBtn"></button>
+ </header>
+ <div id="view" aria-live="polite">Loading…</div>
+</main>
+</div>
+<style>
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:12px}
+.kpi{border:1px solid var(--line);border-radius:14px;padding:14px;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 22%,var(--panel)),var(--panel) 75%)}
+.kpi small{color:var(--mut)}
+.kpi strong{display:block;font-size:22px;margin:8px 0 4px}
+.grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px;margin-bottom:12px}
+@media(max-width:1050px){.grid{grid-template-columns:minmax(0,1fr)}}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;min-width:0;margin-bottom:12px}
+.grid>.box{margin:0}
+.head{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.head h2{font-size:16px;margin-inline-end:auto}
+.head select,.head input{width:auto}
+.bars{display:flex;gap:6px;align-items:stretch;height:210px;direction:ltr}
+.bars button{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;background:none;border:0;padding:0;font-size:11px;color:var(--mut)}
+.bars i{display:block;width:100%;background:#2b332e;border-radius:6px}
+.bars button.on i,.bars button:hover i{background:var(--ac)}
+.row{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.row:last-child{border:0}
+.row>div:first-child{margin-inline-end:auto}
+.row small,.mut{color:var(--mut);font-size:12px}
+.row button{padding:3px 9px;font-size:12px}
+.tbl{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:560px}
+th,td{text-align:start;padding:9px 6px;border-bottom:1px solid var(--line)}
+th{color:var(--mut);font-weight:500;font-size:12px}
+.tag{border-radius:6px;padding:2px 8px;font-size:12px;background:var(--panel2)}
+.up{color:var(--ac)}.down{color:var(--bad)}.warn{color:var(--gold)}
+.donut{width:170px;display:block;margin:6px auto}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-inline-end:6px}
+.meter{height:8px;background:#2b332e;border-radius:9px;overflow:hidden;width:100%}
+.meter i{display:block;height:100%;background:var(--ac)}
+.empty{color:var(--mut);padding:18px 0;text-align:center}
+.banner{border:1px solid var(--gold);border-radius:12px;padding:10px 14px;margin-bottom:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.banner span{margin-inline-end:auto}
+</style>
+<style>
+dialog{margin:auto;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:16px;padding:18px;width:min(420px,94vw)}
+dialog::backdrop{background:#000a}
+dialog label{display:block;margin:10px 0 4px;color:var(--mut);font-size:13px}
+dialog .act{display:flex;gap:8px;margin-top:16px;justify-content:flex-end}
+#toast{position:fixed;bottom:16px;inset-inline-start:16px;background:var(--ac);color:#10200a;padding:9px 16px;border-radius:10px;display:none;z-index:9}
+</style>
+<style>
+select{-webkit-appearance:none;appearance:none;cursor:pointer;border-radius:12px;padding-right:34px;background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23a8f06a' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 12px center}
+html[dir=rtl] select{padding-right:10px;padding-left:34px;background-position:left 12px center}
+select.open{border-color:var(--ac)}
+.menu{position:fixed;z-index:20;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;background:#171e1a;border:1px solid #3e5a27;border-radius:16px;padding:6px;box-shadow:0 18px 44px #000c;transform-origin:top;animation:pop .22s cubic-bezier(.2,.9,.3,1.25)}
+.menu::-webkit-scrollbar{display:none}
+.menu.above{transform-origin:bottom}
+@keyframes pop{from{opacity:0;transform:translateY(-6px) scale(.94)}}
+.menu.above{animation-name:popUp}
+@keyframes popUp{from{opacity:0;transform:translateY(6px) scale(.94)}}
+.menu div{padding:9px 12px;border-radius:11px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:background .15s}
+.menu div.at{background:#a8f06a22}
+.menu div[aria-selected="true"]{background:var(--ac);color:#10200a;font-weight:600}
+.menu div[aria-selected="true"].at{box-shadow:inset 0 0 0 2px #10200a55}
+</style>
+<dialog id="dlg"></dialog>
+<style>
+#tour{position:fixed;inset:0;z-index:8}
+#spot{position:fixed;border:2px solid var(--ac);border-radius:14px;box-shadow:0 0 0 9999px #000b,0 0 26px #a8f06a88;transition:all .35s ease}
+#tourCard{position:fixed;width:min(330px,calc(100vw - 20px));max-height:calc(100vh - 20px);overflow:auto;background:linear-gradient(180deg,#202a23,#151a18);border:1px solid #4a6b2c;border-radius:18px;padding:18px;box-shadow:0 24px 60px #000c;transition:left .35s,top .35s}
+#tourCard h3{font-size:18px;margin:4px 0 6px}#tourCard p{color:var(--mut)}
+#tourCard .act{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.dots{display:flex;gap:5px;margin-top:14px}.dots i{width:7px;height:7px;border-radius:9px;background:#3a453e;transition:width .3s}.dots i.on{width:22px;background:var(--ac)}
+dialog [data-a="forgot"]{margin-top:12px;background:none;border:0;color:var(--mut);text-decoration:underline;padding:0}
+</style>
+<div id="tour" role="dialog" aria-label="tutorial" hidden><div id="spot"></div><div id="tourCard"></div></div>
+<div id="toast" role="status"></div>
+<input type="file" id="file" hidden>
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+let lang="en";
+const EN={"Commencer": "Get started", "Ouvrir mon tableau de bord": "Open my dashboard", "Suivez vos dépenses": "Track your spending", "Notez revenus, dépenses et virements, et retrouvez-les.": "Record income, expenses and transfers, and find them again.", "Statistiques claires": "Clear statistics", "Graphique annuel et répartition par catégorie.": "A yearly chart and a breakdown by category.", "Budgets et objectifs": "Budgets and goals", "Fixez un plafond par catégorie et suivez votre épargne.": "Set a limit per category and follow your savings goals.", "Vos factures au même endroit": "Bills in one place", "Consultez les échéances proches dans les alertes.": "Check what is due soon in Alerts.", "Plusieurs devises": "Many currencies", "Chaque compte a sa devise, sans conversion automatique.": "Each account has its own currency, with no automatic conversion.", "Aucun numéro de carte": "No card number", "Vault ne demande ni numéro de carte ni mot de passe bancaire.": "Vault never asks for your card number or bank password.", "Sachez où va votre argent": "Know where your money goes", "Vault réunit vos dépenses, votre budget et vos statistiques sur un seul tableau de bord.": "Vault brings your expenses, budget and statistics together on one dashboard.", "Essayer avec des données fictives": "Try with demo data", "Vos données sont enregistrées dans un espace privé de votre compte Claude.": "Your data is saved in a private space in your Claude account.", "Vos données restent dans ce navigateur.": "Your data stays in this browser.", "Comptes en ": "Accounts in ", "Affichée": "Shown", "Voir en ": "View in ", "Devise": "Currency", "Chaque compte a sa devise, les montants ne sont pas convertis": "Each account has its own currency; amounts are not converted", "Aucun compte en ": "No account in ", "Ajoutez d’abord un compte en ": "First add an account in ", "Montant reçu (si la devise diffère)": "Amount received (if currencies differ)", "Devises différentes : saisissez le montant reçu": "Different currencies: enter the amount received", "Impossible de changer la devise d’un compte qui a des opérations": "Cannot change the currency of an account that has transactions", "Nom": "Name", "Échec de l’enregistrement ! Exportez une sauvegarde": "Not saved! Export a backup", "Pas encore de comparaison": "Nothing to compare yet", "vs mois précédent": "vs last month", "Revenus": "Income", "Dépenses": "Expenses", "Épargne nette": "Net savings", "Taux d’épargne : ": "Savings rate: ", "Solde total": "Total balance", "Tous les comptes": "All accounts", "Année ": "Year ", "pour le mois choisi": "in the selected month", "Répartition": "Spending breakdown", "Aucune dépense ce mois": "No expenses this month", "Aucune facture": "No bills", "Payée": "Paid", "En retard": "Overdue", "Bientôt": "Due soon", "Prévue": "Scheduled", "mensuelle": "monthly", "Payer": "Pay", "Suppr.": "Delete", "Aucune opération": "No transactions", "Libellé": "Description", "Date": "Date", "Compte": "Account", "Type": "Type", "Montant": "Amount", "Revenu": "Income", "Dépense": "Expense", "Virement": "Transfer", "Modifier": "Edit", "Rechercher…": "Search…", "Tout voir": "View all", "Opérations": "Transactions", "Budget du mois": "Monthly budget", "+ Définir un budget": "+ Set a budget", "Dépassé": "Over budget", "Aucun budget défini": "No budgets yet", "Factures à venir": "Upcoming bills", "Résumé du mois": "Month summary", "Dépense moyenne par jour": "Average daily spending", "Plus grosse dépense": "Largest expense", "Nombre d’opérations": "Number of transactions", "Factures": "Bills", "+ Facture": "+ Bill", "Objectifs d’épargne": "Savings goals", "+ Objectif": "+ Goal", "Ajouter / retirer": "Add / withdraw", "Aucun objectif": "No goals yet", "Les objectifs sont un suivi : ils ne modifient pas les soldes.": "Goals are for tracking only and do not change account balances.", "Comptes": "Accounts", "+ Compte": "+ Account", "Espèces": "Cash", "Banque": "Bank", "Carte": "Card", "N’écrivez jamais le numéro complet de votre carte, le code PIN ou le CVV.": "Never type your full card number, PIN or CVV.", "Réglages": "Settings", "Nom et devise": "Name and currency", "Changer la devise ne convertit pas les montants": "Changing the currency does not convert amounts", "Sauvegarde complète": "Full backup", "Exporter": "Export", "Restaurer": "Restore", "Importer un relevé CSV": "Import a CSV statement", "Colonnes : date, amount, description (date AAAA-MM-JJ, dépense négative)": "Columns: date, amount, description (date YYYY-MM-DD, expenses negative)", "Choisir un fichier": "Choose a file", "Effacer toutes les données": "Erase all data", "Effacer": "Erase", "Aide et sécurité": "Help and security", "Vault ne demande ni numéro de carte ni mot de passe bancaire, et ne se connecte pas à votre banque.": "Vault never asks for a card number or bank password, and does not connect to your bank.", "Vos données sont enregistrées sur les serveurs de Claude, dans un espace privé lié à votre compte.": "Your data is saved on Claude's servers, in a private space tied to your account.", "Vos données restent uniquement dans ce navigateur, sans chiffrement. Les effacer du navigateur les supprime.": "Your data stays only in this browser, unencrypted. Clearing browser data deletes it.", "Exportez régulièrement une sauvegarde depuis les réglages.": "Export a backup regularly from Settings.", "Pour commencer : créez un compte avec son solde, puis notez revenus et dépenses.": "To start: add an account with its balance, then record income and expenses.", "Raccourci de recherche : Ctrl + K": "Search shortcut: Ctrl + K", "Utilisateur": "User", "Non enregistré": "Not saved", "Enregistré dans votre espace privé": "Saved in your private space", "Enregistré dans ce navigateur": "Saved in this browser", "Aucun enregistrement": "Not saving", "Recherche (Ctrl+K)": "Search (Ctrl+K)", "Alertes": "Alerts", "Exporter CSV": "Export CSV", "+ Nouvelle opération": "+ New transaction", "Données illisibles. Restaurez une sauvegarde ou effacez depuis les réglages.": "Saved data cannot be read. Restore a backup or erase it from Settings.", "Données fictives de démonstration": "Made-up demo data", "Effacer et commencer": "Erase and start", "Bienvenue ! Ajoutez une opération ou essayez avec des données fictives.": "Welcome! Add a transaction, or try the site with made-up data.", "Données d’essai": "Demo data", "Annuler": "Cancel", "Enregistrer": "Save", "Confirmation": "Confirmation", "Confirmer": "Confirm", "Saisissez un montant valide supérieur à zéro": "Enter a valid amount above zero", "Nouvelle opération": "New transaction", "Virement entre mes comptes": "Transfer between my accounts", "Catégorie": "Category", "Compte destinataire (virement)": "Receiving account (transfers)", "Libellé (facultatif)": "Description (optional)", "Choisissez la date": "Choose a date", "Choisissez deux comptes différents (ajoutez-en un second)": "Choose two different accounts (add a second one)", "Nom": "Name", "Solde initial": "Opening balance", "4 derniers chiffres (facultatif)": "Last 4 digits (optional)", "Donnez un nom": "Enter a name", "4 chiffres seulement, jamais le numéro complet": "4 digits only, never the full number", "N’écrivez pas le numéro de carte": "Do not type the card number", "Fichier prêt": "File ready", "Téléchargement non effectué": "Download failed", "Fichier trop volumineux": "File is too large", "Colonnes date et amount obligatoires": "The date and amount columns are required", "Aucune ligne valide": "No valid rows", "Internet": "Internet", "Nouvel ordinateur": "New computer", "Confirmer la suppression ?": "Delete this item?", "Aucune facture dans les 7 jours": "No bills due in the next 7 days", "Voir les factures": "Open bills", "Rien à exporter": "Nothing to export", "Nouvelle facture": "New bill", "Échéance": "Due date", "Fréquence": "Frequency", "Chaque mois": "Every month", "Une fois": "Once", "Payer ": "Pay ", "Une dépense sera notée dans Vault. Aucun paiement réel n’est effectué.": "An expense is recorded in Vault only. No real payment is made.", "Depuis le compte": "From account", "Noter": "Record", "Budget mensuel": "Monthly budget", "Plafond mensuel": "Monthly limit", "Supprimer ce budget ?": "Delete this budget?", "Nouvel objectif": "New goal", "Montant visé": "Target amount", "Ajouter ou retirer": "Add or withdraw", "Montant (négatif pour retirer)": "Amount (negative to withdraw)", "Saisissez un montant": "Enter an amount", "Supérieur au montant épargné": "More than the amount saved", "Impossible : compte utilisé ou unique": "Cannot delete a used account or the only account", "Votre nom": "Your name", "Devise": "Currency", "Fichier non valide": "Invalid file", "Toutes les données actuelles seront remplacées. Continuer ?": "All current data will be replaced. Continue?", "Toutes les données seront effacées définitivement. Continuer ?": "All data will be permanently erased. Continue?", "Alimentation": "Food", "Logement": "Housing", "Transport": "Transport", "Santé": "Health", "Études": "Studies", "Loisirs": "Entertainment", "Achats": "Shopping", "Autres": "Other", "Salaire": "Salary", "Freelance": "Freelance", "Cadeau": "Gift", "Tableau de bord": "Dashboard", "Statistiques": "Statistics", "Budgets": "Budgets", "Objectifs": "Goals", "Aide": "Help"};
+const L=(a,f,e)=>lang==="ar"?a:lang==="fr"?f:e??EN[f]??f;
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const pad=n=>String(n).padStart(2,"0");
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
+const CATS={food:["الأكل","Alimentation","#a8f06a"],home:["السكن","Logement","#5ee6c8"],transport:["النقل","Transport","#f2c96b"],bills:["الفواتير","Factures","#ff7d7d"],health:["الصحة","Santé","#7db4ff"],study:["الدراسة","Études","#c79bff"],fun:["الترفيه","Loisirs","#ff9ed1"],shop:["التسوق","Achats","#ffa86b"],other:["أخرى","Autres","#9aa8a0"],salary:["راتب","Salaire","#a8f06a"],freelance:["عمل حر","Freelance","#5ee6c8"],gift:["هدية","Cadeau","#f2c96b"]};
+const INC=["salary","freelance","gift","other"],EXP=["food","home","transport","bills","health","study","fun","shop","other"];
+const cat=k=>CATS[k]?L(CATS[k][0],CATS[k][1]):k;
+const fresh=()=>({v:1,pref2:true,name:"",cur:"USD",lang:"en",demo:false,accounts:[{id:"cash",name:"Cash",kind:"cash",open:0,last4:"",cur:"USD"}],tx:[],bills:[],goals:[],budgets:{}});
+let S=fresh(),month=today().slice(0,7),page="dashboard",q="",fAcc="",chartType="expense",mode="loading";
+/* money is stored as integer thousandths */
+const CURS="TND EUR USD GBP CHF JPY CNY CAD AUD NZD SAR AED QAR KWD BHD OMR JOD EGP DZD MAD LYD IQD LBP TRY SEK NOK DKK PLN CZK HUF RON RUB UAH INR PKR BDT IDR MYR SGD HKD KRW THB VND PHP BRL MXN ARS CLP COP ZAR NGN KES GHS XOF XAF".split(" ");
+const okCur=(c,d)=>CURS.includes(c)?c:d;
+const dec=(c=S.cur)=>Math.min(3,new Intl.NumberFormat("en",{style:"currency",currency:c}).resolvedOptions().maximumFractionDigits);
+const curName=c=>{try{return c+" — "+new Intl.DisplayNames([lang],{type:"currency"}).of(c)}catch(e){return c}};
+const curOpts=()=>CURS.map(c=>[c,curName(c)]);
+const acur=id=>(S.accounts.find(a=>a.id===id)||{}).cur;
+const mine=()=>S.accounts.filter(a=>a.cur===S.cur);
+const money=(n,sign="",c=S.cur)=>'<span class="num">'+sign+(n/1000).toLocaleString("en-US",{minimumFractionDigits:dec(c),maximumFractionDigits:dec(c)})+" "+esc(c)+"</span>";
+const parseAmt=(s,c=S.cur)=>{const n=Number(String(s).replace(/\s/g,"").replace(",","."));const u=10**(3-dec(c));return Number.isFinite(n)&&Math.abs(n)<1e10?Math.round(n*1000/u)*u:NaN};
+
+/* ---------- validation of loaded / imported data ---------- */
+const str=(s,n=60)=>String(s??"").slice(0,n);
+const int=n=>Number.isFinite(+n)?Math.round(+n):0;
+const isDate=s=>/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(s);
+const okId=s=>/^[a-z0-9_-]{1,40}$/i.test(s)?s:uid();
+function clean(d){
+ if(!d||d.v!==1||!Array.isArray(d.tx)||!Array.isArray(d.accounts))throw new Error("format");
+ const o=fresh();
+ o.name=str(d.name,40);o.cur=okCur(d.cur,"TND");o.lang=["ar","fr","en"].includes(d.lang)?d.lang:"en";o.pref2=d.pref2===true;o.demo=!!d.demo;
+ o.accounts=d.accounts.slice(0,50).map(a=>({id:okId(a.id),name:str(a.name,40),kind:["cash","bank","card"].includes(a.kind)?a.kind:"bank",open:int(a.open),last4:/^\d{4}$/.test(a.last4)?a.last4:"",cur:okCur(a.cur,o.cur)}));
+ if(!o.accounts.length)o.accounts=[{...fresh().accounts[0],cur:o.cur}];
+ const acc=x=>o.accounts.some(a=>a.id===x)?x:o.accounts[0].id;
+ o.tx=d.tx.slice(0,5000).filter(t=>isDate(t.date)&&int(t.amount)>0).map(t=>({id:okId(t.id),date:t.date,type:["income","expense","transfer"].includes(t.type)?t.type:"expense",amount:int(t.amount),cat:CATS[t.cat]?t.cat:"other",acc:acc(t.acc),to:t.type==="transfer"?acc(t.to):"",toAmt:t.type==="transfer"?(int(t.toAmt)>0?int(t.toAmt):int(t.amount)):0,note:str(t.note)}));
+ o.bills=(d.bills||[]).slice(0,200).filter(b=>isDate(b.due)&&int(b.amount)>0).map(b=>({id:okId(b.id),name:str(b.name),amount:int(b.amount),due:b.due,day:int(b.day)||+b.due.slice(8),monthly:!!b.monthly,paid:!!b.paid,cur:okCur(b.cur,o.cur)}));
+ o.goals=(d.goals||[]).slice(0,100).filter(g=>int(g.target)>0).map(g=>({id:okId(g.id),name:str(g.name),target:int(g.target),saved:Math.max(0,int(g.saved)),cur:okCur(g.cur,o.cur)}));
+ const raw=d.budgets||{},byCur=Object.keys(raw).some(k=>CURS.includes(k))?raw:{[o.cur]:raw};
+ for(const c of CURS)for(const k of EXP){const v=int((byCur[c]||{})[k]);if(v>0)(o.budgets[c]=o.budgets[c]||{})[k]=v}
+ const u=d.auth;
+ if(u&&typeof u.salt==="string"&&/^[0-9a-f]{64}$/.test(u.hash))o.auth={user:str(u.user,60),salt:str(u.salt,80),hash:u.hash};
+ o.tour=d.tour===true;
+ return o;
+}
+
+/* one time only: data saved before English + USD became the default */
+function upgrade(){
+ if(S.pref2)return;
+ S.pref2=true;S.lang="en";
+ const blank=!S.tx.length&&!S.bills.length&&!S.goals.length&&!Object.keys(S.budgets).length&&S.accounts.every(a=>!a.open);
+ if(blank||S.demo){
+  [...S.accounts,...S.bills,...S.goals].forEach(x=>x.cur="USD");
+  const b=Object.values(S.budgets)[0];S.budgets=b?{USD:b}:{};S.cur="USD";
+ }else if(S.accounts.some(a=>a.cur==="USD"))S.cur="USD";
+}
+
+/* ---------- storage: private cloud document inside Claude, this browser otherwise ---------- */
+const KEY="vault.v1";
+let ref=null,pending=false,writing=false,saveError=false;
+function loadLocal(){
+ mode="local";
+ try{const r=localStorage.getItem(KEY);if(r)S=clean(JSON.parse(r));upgrade()}
+ catch(e){mode="broken"}
+ lang=S.lang;render();
+}
+async function boot(){
+ let db=null,user=null;
+ if(window.claude&&window.claude.use){try{[db,user]=await Promise.all([claude.use("db"),claude.use("user")])}catch(e){}}
+ const id=db&&user?await user.id().catch(()=>null):null;
+ if(!id){loadLocal();return}
+ ref=db.doc("data/users/"+id+"/vault");
+ const fail=()=>{if(mode!=="cloud"){$("#view").innerHTML='<div class="box">تعذّر تحميل بياناتك. لم نغيّر شيئاً. / Chargement impossible, rien n’a été modifié. / Could not load, nothing was changed.<br><br><button data-a="reload">إعادة المحاولة / Réessayer / Retry</button></div>'}};
+ const timer=setTimeout(fail,10000);
+ ref.onSnapshot(snap=>{
+  if(snap.metadata&&snap.metadata.fromCache)return;
+  if(pending||writing)return;
+  clearTimeout(timer);
+  try{if(snap.exists){S=clean(JSON.parse(snap.data().json));upgrade()}}catch(e){fail();return}
+  mode="cloud";lang=S.lang;render();
+ },()=>{clearTimeout(timer);fail()});
+}
+async function flush(){
+ if(writing)return;writing=true;
+ while(pending){
+  pending=false;
+  try{await ref.set({json:JSON.stringify(S)});saveError=false}
+  catch(e){saveError=true;toast(L("لم يتم الحفظ! صدّر نسخة احتياطية","Échec de l’enregistrement ! Exportez une sauvegarde"))}
+ }
+ writing=false;renderWho();
+}
+function save(){
+ if(mode==="cloud"){pending=true;flush()}
+ else if(mode==="local"){try{localStorage.setItem(KEY,JSON.stringify(S));saveError=false}catch(e){saveError=true;toast(L("لم يتم الحفظ! صدّر نسخة احتياطية","Échec de l’enregistrement ! Exportez une sauvegarde"))}}
+ render();
+}
+
+/* ---------- computations ---------- */
+const sum=a=>a.reduce((s,t)=>s+t.amount,0);
+const inMonth=(m,type)=>S.tx.filter(t=>t.date.startsWith(m)&&t.type===type&&acur(t.acc)===S.cur);
+const myTx=()=>S.tx.filter(t=>acur(t.acc)===S.cur||(t.type==="transfer"&&acur(t.to)===S.cur));
+const shift=(m,d)=>{const [y,mo]=m.split("-").map(Number),x=new Date(y,mo-1+d,1);return x.getFullYear()+"-"+pad(x.getMonth()+1)};
+const balance=a=>S.tx.reduce((s,t)=>{if(t.acc===a.id)s+=t.type==="income"?t.amount:-t.amount;if(t.type==="transfer"&&t.to===a.id)s+=t.toAmt||t.amount;return s},a.open);
+const accName=id=>{const a=S.accounts.find(a=>a.id===id);return a?a.name+(a.last4?" ••"+a.last4:""):"—"};
+const days=d=>Math.round((Date.parse(d)-Date.parse(today()))/864e5);
+const dueBills=()=>S.bills.filter(b=>!b.paid&&days(b.due)<=7);
+function delta(now,before,goodUp){
+ if(!before)return '<small>'+L("لا توجد مقارنة بعد","Pas encore de comparaison")+'</small>';
+ const p=(now-before)/Math.abs(before)*100;
+ return '<small class="'+((p>=0)===goodUp?"up":"down")+'"><span class="num">'+(p>=0?"+":"")+p.toFixed(1)+'%</span></small> <small>'+L("عن الشهر السابق","vs mois précédent")+'</small>';
+}
+
+/* ---------- views ---------- */
+const btn=(a,label,id="",cls="")=>'<button class="'+cls+'" data-a="'+a+'" data-id="'+id+'">'+label+'</button>';
+const box=(title,tools,body)=>'<section class="box"><div class="head"><h2>'+title+'</h2>'+tools+'</div>'+body+'</section>';
+const none=t=>'<div class="empty">'+t+'</div>';
+
+function kpis(){
+ const p=shift(month,-1),i=sum(inMonth(month,"income")),e=sum(inMonth(month,"expense")),pi=sum(inMonth(p,"income")),pe=sum(inMonth(p,"expense"));
+ const total=mine().reduce((s,a)=>s+balance(a),0);
+ const card=(c,t,v,sub)=>'<div class="kpi" style="--c:'+c+'"><small>'+t+'</small><strong>'+money(v)+'</strong>'+sub+'</div>';
+ return '<div class="cards">'+card("#a8f06a",L("الدخل","Revenus"),i,delta(i,pi,true))+card("#ff7d7d",L("المصروفات","Dépenses"),e,delta(e,pe,false))
+ +card("#5ee6c8",L("صافي الادخار","Épargne nette"),i-e,'<small>'+L("نسبة الادخار: ","Taux d’épargne : ")+'<span class="num">'+(i?Math.round((i-e)/i*100)+"%":"—")+'</span></small>')
+ +card("#f2c96b",L("الرصيد الكلي","Solde total"),total,'<small>'+L("حسابات ","Comptes en ")+S.cur+'</small>')+'</div>';
+}
+function chart(){
+ const y=month.slice(0,4),vals=[...Array(12)].map((_,i)=>sum(inMonth(y+"-"+pad(i+1),chartType))),max=Math.max(...vals,1);
+ const names=[...Array(12)].map((_,i)=>new Date(2026,i,1).toLocaleDateString(({ar:"ar-TN",fr:"fr-FR",en:"en-GB"})[lang],{month:"short"}));
+ const sel='<select data-c="chartType" aria-label="type"><option value="expense">'+L("المصروفات","Dépenses")+'</option><option value="income"'+(chartType==="income"?" selected":"")+'>'+L("الدخل","Revenus")+'</option></select>';
+ return box(L("تطور السنة ","Année ")+y,sel,'<p><strong style="font-size:22px">'+money(sum(inMonth(month,chartType)))+'</strong> <span class="mut">'+L("في الشهر المحدد","pour le mois choisi")+'</span></p><div class="bars">'
+ +vals.map((v,i)=>{const m=y+"-"+pad(i+1);return '<button data-a="pickM" data-id="'+m+'" class="'+(m===month?"on":"")+'" title="'+(v/1000).toFixed(dec())+" "+S.cur+'"><i style="height:'+Math.max(v/max*170,3)+'px"></i>'+esc(names[i])+'</button>'}).join("")+'</div>');
+}
+function donut(){
+ const ex=inMonth(month,"expense"),total=sum(ex);
+ const parts=EXP.map(k=>[k,sum(ex.filter(t=>t.cat===k))]).filter(p=>p[1]).sort((a,b)=>b[1]-a[1]);
+ let off=0;
+ const arcs=parts.map(([k,v])=>{const p=v/total*100,c='<circle r="15.915" cx="21" cy="21" fill="none" stroke="'+CATS[k][2]+'" stroke-width="5" stroke-dasharray="'+p+" "+(100-p)+'" stroke-dashoffset="'+(25-off)+'"/>';off+=p;return c}).join("");
+ return box(L("توزيع المصروفات","Répartition"),"",total?'<svg class="donut" viewBox="0 0 42 42" role="img">'+arcs+'</svg><p style="text-align:center">'+money(total)+'</p>'
+ +parts.map(([k,v])=>'<div class="row"><div><span class="dot" style="background:'+CATS[k][2]+'"></span>'+cat(k)+'</div><span class="num">'+Math.round(v/total*100)+'%</span></div>').join(""):none(L("لا توجد مصروفات هذا الشهر","Aucune dépense ce mois")));
+}
+function billList(list){
+ if(!list.length)return none(L("لا توجد فواتير","Aucune facture"));
+ return list.slice().sort((a,b)=>a.paid-b.paid||a.due.localeCompare(b.due)).map(b=>{
+  const d=days(b.due),st=b.paid?['up',L("مدفوعة","Payée")]:d<0?['down',L("متأخرة","En retard")]:d<=7?['warn',L("قريباً","Bientôt")]:['mut',L("مجدولة","Prévue")];
+  return '<div class="row"><div>'+esc(b.name)+'<br><small><span class="num">'+b.due+'</span>'+(b.monthly?" · "+L("شهرية","mensuelle"):"")+'</small></div><div>'+money(b.amount,"",b.cur)+' <small class="'+st[0]+'">'+st[1]+'</small></div>'
+  +(b.paid?"":btn("payBill",L("دفع","Payer"),b.id))+btn("delBill",L("حذف","Suppr."),b.id)+'</div>'}).join("");
+}
+function txList(){
+ const n=q.trim().toLowerCase();
+ return myTx().filter(t=>(!fAcc||t.acc===fAcc||t.to===fAcc)&&(!n||[t.note,cat(t.cat),accName(t.acc),t.date,(t.amount/1000).toFixed(dec())].join(" ").toLowerCase().includes(n))).sort((a,b)=>b.date.localeCompare(a.date));
+}
+function txRows(list){
+ if(!list.length)return none(L("لا توجد عمليات","Aucune opération"));
+ return '<div class="tbl"><table><tr><th>'+[L("الوصف","Libellé"),L("التاريخ","Date"),L("الحساب","Compte"),L("النوع","Type"),L("المبلغ","Montant"),""].join("</th><th>")+'</th></tr>'
+ +list.map(t=>{const ty=t.type==="income"?['up',L("دخل","Revenu"),"+"]:t.type==="expense"?['down',L("مصروف","Dépense"),"−"]:['warn',L("تحويل","Virement"),""];
+ return '<tr><td>'+esc(t.note||cat(t.cat))+'<br><small class="mut">'+(t.type==="transfer"?"→ "+esc(accName(t.to)):cat(t.cat))+'</small></td><td><span class="num">'+t.date+'</span></td><td>'+esc(accName(t.acc))+'</td><td><span class="tag '+ty[0]+'">'+ty[1]+'</span></td><td class="'+ty[0]+'">'+money(t.amount,ty[2],acur(t.acc))+'</td><td>'+btn("editTx",L("تعديل","Modifier"),t.id)+" "+btn("delTx",L("حذف","Suppr."),t.id)+'</td></tr>'}).join("")+'</table></div>';
+}
+function txBox(limit){
+ const tools='<input type="search" id="search" data-c="q" value="'+esc(q)+'" placeholder="'+L("ابحث...","Rechercher…")+'"><select data-c="fAcc" aria-label="account"><option value="">'+L("كل الحسابات","Tous les comptes")+'</option>'+mine().map(a=>'<option value="'+a.id+'"'+(fAcc===a.id?" selected":"")+'>'+esc(a.name)+'</option>').join("")+'</select>'+(limit?btn("go",L("عرض الكل","Tout voir"),"transactions"):"");
+ return box(L("العمليات","Opérations"),tools,'<div id="txBody">'+txRows(limit?txList().slice(0,limit):txList())+'</div>');
+}
+function budgets(){
+ const ex=inMonth(month,"expense");
+ return box(L("ميزانية الشهر","Budget du mois"),btn("addBudget",L("+ تحديد ميزانية","+ Définir un budget"),"","pri"),Object.keys(S.budgets[S.cur]||{}).length?Object.entries(S.budgets[S.cur]).map(([k,lim])=>{
+  const used=sum(ex.filter(t=>t.cat===k)),p=used/lim*100;
+  return '<div class="row"><div>'+cat(k)+'</div><span>'+money(used)+" / "+money(lim)+'</span>'+(p>100?'<small class="down">'+L("تجاوزت الميزانية","Dépassé")+'</small>':"")+btn("delBudget",L("حذف","Suppr."),k)+'<div class="meter"><i style="width:'+Math.min(p,100)+'%;'+(p>100?"background:var(--bad)":"")+'"></i></div></div>'}).join(""):none(L("لم تحدد أي ميزانية بعد","Aucun budget défini")));
+}
+const VIEWS={
+ dashboard:()=>kpis()+'<div class="grid">'+chart()+box(L("الفواتير القادمة","Factures à venir"),btn("addBill","+"),billList(S.bills.filter(b=>!b.paid&&b.cur===S.cur).sort((a,b)=>a.due.localeCompare(b.due)).slice(0,5)))+'</div><div class="grid">'+txBox(6)+donut()+'</div>',
+ transactions:()=>txBox(0),
+ analytics:()=>{
+  const ex=inMonth(month,"expense"),big=ex.slice().sort((a,b)=>b.amount-a.amount)[0];
+  const [y,m]=month.split("-").map(Number),n=month===today().slice(0,7)?+today().slice(8):new Date(y,m,0).getDate();
+  return kpis()+'<div class="grid">'+chart()+donut()+'</div>'+box(L("ملاحظات الشهر","Résumé du mois"),"",'<div class="row"><div>'+L("متوسط الصرف اليومي","Dépense moyenne par jour")+'</div>'+money(Math.round(sum(ex)/n))+'</div><div class="row"><div>'+L("أكبر مصروف","Plus grosse dépense")+'</div>'+(big?esc(big.note||cat(big.cat))+" · "+money(big.amount):"—")+'</div><div class="row"><div>'+L("عدد العمليات","Nombre d’opérations")+'</div><span class="num">'+myTx().filter(t=>t.date.startsWith(month)).length+'</span></div>');
+ },
+ budgets,
+ bills:()=>box(L("الفواتير","Factures"),btn("addBill",L("+ فاتورة","+ Facture"),"","pri"),billList(S.bills.filter(b=>b.cur===S.cur))),
+ goals:()=>box(L("أهداف الادخار","Objectifs d’épargne"),btn("addGoal",L("+ هدف","+ Objectif"),"","pri"),(S.goals.some(g=>g.cur===S.cur)?S.goals.filter(g=>g.cur===S.cur).map(g=>{const p=Math.min(g.saved/g.target*100,100);return '<div class="row"><div>'+esc(g.name)+'<br><small><span class="num">'+Math.round(p)+'%</span></small></div><span>'+money(g.saved)+" / "+money(g.target)+'</span>'+btn("fundGoal",L("إضافة / سحب","Ajouter / retirer"),g.id)+btn("delGoal",L("حذف","Suppr."),g.id)+'<div class="meter"><i style="width:'+p+'%"></i></div></div>'}).join(""):none(L("لا توجد أهداف بعد","Aucun objectif")))+'<p class="mut">'+L("الأهداف للمتابعة فقط ولا تغيّر أرصدة الحسابات.","Les objectifs sont un suivi : ils ne modifient pas les soldes.")+'</p>'),
+ accounts:()=>box(L("الحسابات","Comptes"),btn("addAcc",L("+ حساب","+ Compte"),"","pri"),S.accounts.map(a=>'<div class="row"><div>'+esc(accName(a.id))+'<br><small>'+({cash:L("نقدي","Espèces"),bank:L("حساب بنكي","Banque"),card:L("بطاقة","Carte")})[a.kind]+' · '+a.cur+'</small></div>'+money(balance(a),"",a.cur)+(a.cur===S.cur?'<span class="tag up">'+L("معروضة الآن","Affichée")+'</span>':btn("useCur",L("عرض بـ ","Voir en ")+a.cur,a.cur))+btn("editAcc",L("تعديل","Modifier"),a.id)+btn("delAcc",L("حذف","Suppr."),a.id)+'</div>').join("")+'<p class="mut">'+L("لا تكتب أبداً رقم بطاقتك الكامل أو الرمز السري أو CVV.","N’écrivez jamais le numéro complet de votre carte, le code PIN ou le CVV.")+'</p>'),
+ settings:()=>box(L("الإعدادات","Réglages"),"",'<div class="row"><div>اللغة · Langue · Language</div>'+[["ar","العربية"],["fr","Français"],["en","English"]].map(([k,n])=>'<button data-a="lang" data-id="'+k+'" lang="'+k+'" aria-pressed="'+(lang===k)+'" class="'+(lang===k?"pri":"")+'">'+n+'</button>').join("")+'</div>'+'<div class="row"><div>'+L("العملة","Devise")+'<br><small>'+L("لكل حساب عملته، ولا يتم تحويل المبالغ","Chaque compte a sa devise, les montants ne sont pas convertis")+'</small></div><select data-c="cur" aria-label="currency" style="width:auto;max-width:100%">'+curOpts().map(([c,n])=>'<option value="'+c+'"'+(c===S.cur?" selected":"")+'>'+esc(n)+'</option>').join("")+'</select></div><div class="row"><div>'+L("الاسم","Nom")+'</div>'+btn("profile",L("تعديل","Modifier"))+'</div><div class="row"><div>'+L("نسخة احتياطية كاملة","Sauvegarde complète")+'</div>'+btn("backup",L("تصدير","Exporter"))+btn("restore",L("استرجاع","Restaurer"))+'</div><div class="row"><div>'+L("استيراد كشف CSV","Importer un relevé CSV")+'<br><small>'+L("الأعمدة: date, amount, description (التاريخ YYYY-MM-DD، والمصروف بالسالب)","Colonnes : date, amount, description (date AAAA-MM-JJ, dépense négative)")+'</small></div>'+btn("importCsv",L("اختيار ملف","Choisir un fichier"))+'</div><div class="row"><div>'+L("مسح كل البيانات","Effacer toutes les données")+'</div>'+btn("wipe",L("مسح","Effacer"),"","down")+'</div>'+(S.auth?'<div class="row"><div>'+L("الحساب","Compte")+': '+esc(S.auth.user)+'</div>'+btn("logout",L("تسجيل الخروج","Se déconnecter","Log out"))+'</div>':"")),
+ help:()=>box(L("المساعدة والأمان","Aide et sécurité"),btn("tour",L("إعادة الجولة التعليمية","Revoir la visite","Replay the tutorial"),"","pri"),[
+  L("Vault لا يطلب رقم بطاقتك ولا كلمة سر بنكك، ولا يتصل ببنكك.","Vault ne demande ni numéro de carte ni mot de passe bancaire, et ne se connecte pas à votre banque."),
+  mode==="cloud"?L("بياناتك محفوظة على خوادم Claude في مساحة خاصة بحسابك.","Vos données sont enregistrées sur les serveurs de Claude, dans un espace privé lié à votre compte."):L("بياناتك محفوظة في هذا المتصفح فقط، وغير مشفّرة. مسح بيانات المتصفح يمسحها.","Vos données restent uniquement dans ce navigateur, sans chiffrement. Les effacer du navigateur les supprime."),
+  L("صدّر نسخة احتياطية من الإعدادات بشكل منتظم.","Exportez régulièrement une sauvegarde depuis les réglages."),
+  L("للبدء: أضف حساباً برصيده، ثم سجّل دخلك ومصروفاتك.","Pour commencer : créez un compte avec son solde, puis notez revenus et dépenses."),
+  L("اختصار البحث: Ctrl + K","Raccourci de recherche : Ctrl + K")].map(t=>'<div class="row"><div>'+t+'</div></div>').join(""))
+};
+let home=true,landKey="";
+function landing(){
+ const empty=!S.tx.length&&!S.bills.length&&!S.goals.length;
+ const go=()=>btn("start",logged?L("فتح لوحة التحكم","Ouvrir mon tableau de bord","Open my dashboard"):L("ابدأ الآن","Commencer","Get started"),"","cta pri");
+ const demoBtn=empty?btn("tryDemo",L("جرّب ببيانات وهمية","Essayer la démo","Try the demo"),"","cta"):"";
+ const icon=d=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg>';
+ const feats=[
+  ["M4 7h16M4 12h16M4 17h10",L("تابع كل حركة","Suivez chaque mouvement","Track every move"),L("دخل ومصروفات وتحويلات، مع بحث وتعديل.","Revenus, dépenses et virements, avec recherche et modification.","Income, expenses and transfers, with search and editing.")],
+  ["M5 20V11M12 20V4M19 20v-6",L("إحصائيات تفهمها فوراً","Des statistiques lisibles","Statistics you can read"),L("مخطط السنة وتوزيع المصروفات حسب الفئة.","Graphique annuel et répartition par catégorie.","A yearly chart and spending by category.")],
+  ["M12 3a9 9 0 1 0 9 9h-9z M15 3.5A9 9 0 0 1 20.500 9H15z",L("ميزانية بحدود واضحة","Un budget avec des limites","Budgets with limits"),L("سقف لكل فئة، وتنبيه بصري عند تجاوزه.","Un plafond par catégorie, signalé en rouge s’il est dépassé.","A limit per category, marked in red when exceeded.")],
+  ["M6 3h12v18l-3-2-3 2-3-2-3 2z M9 8h6M9 12h6",L("فواتيرك مرتبة","Vos factures rangées","Bills in order"),L("اعرف ما اقترب موعده من التنبيهات.","Voyez les échéances proches dans les alertes.","See what is due soon in Alerts.")],
+  ["M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10z M12 12h.01",L("أهداف ادخار","Objectifs d’épargne","Savings goals"),L("حدّد هدفك وشاهد تقدمك نحوه.","Fixez un objectif et suivez votre progression.","Set a target and watch your progress.")],
+  ["M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18",L("عملات من حول العالم","Des devises du monde","World currencies"),L("لكل حساب عملته، دون تحويل تلقائي.","Chaque compte a sa devise, sans conversion automatique.","Each account has its own currency, with no automatic conversion.")]];
+ const steps=[
+  [L("أضف حسابك","Ajoutez un compte","Add an account"),L("نقدي أو بنك أو بطاقة، مع رصيده.","Espèces, banque ou carte, avec son solde.","Cash, bank or card, with its balance.")],
+  [L("سجّل عملياتك","Notez vos opérations","Record transactions"),L("اكتبها بنفسك أو استورد ملف CSV.","Saisissez-les ou importez un fichier CSV.","Type them in or import a CSV file.")],
+  [L("اقرأ النتيجة","Lisez le résultat","Read the picture"),L("اعرف كم صرفت وكم ادخرت.","Voyez ce que vous dépensez et épargnez.","See what you spend and what you save.")]];
+ const where=mode==="cloud"?L("تُحفظ في مساحة خاصة بحسابك على Claude.","Elles sont enregistrées dans un espace privé de votre compte Claude.","It is saved in a private space in your Claude account."):L("تُحفظ في هذا المتصفح فقط، دون تشفير.","Elles restent dans ce navigateur, sans chiffrement.","It stays in this browser, unencrypted.");
+ const faq=[
+  [L("هل يجب إدخال رقم بطاقتي؟","Dois-je saisir mon numéro de carte ?","Do I have to enter my card number?"),L("لا. Vault لا يطلبه ولا يتصل ببنكك.","Non. Vault ne le demande pas et ne se connecte pas à votre banque.","No. Vault never asks for it and does not connect to your bank.")],
+  [L("أين تُحفظ بياناتي؟","Où sont mes données ?","Where is my data kept?"),where],
+  [L("هل يمكنني أخذ نسخة من بياناتي؟","Puis-je récupérer mes données ?","Can I take my data with me?"),L("نعم، صدّرها من الإعدادات أو كملف CSV.","Oui, exportez-les depuis les réglages ou en CSV.","Yes. Export it from Settings or as CSV.")],
+  [L("هل أحتاج إلى حساب؟","Faut-il un compte ?","Do I need an account?"),L("نعم لاستعمال لوحتك: اسم مستخدم وكلمة سر. وتجربة البيانات الوهمية لا تحتاج إليه في أول مرة.","Oui pour votre tableau de bord : un nom et un mot de passe. La première démo n’en demande pas.","Yes for your own dashboard: a username and password. The first demo does not need one.")],
+  [L("ماذا لو نسيت كلمة السر؟","Et si j’oublie mon mot de passe ?","What if I forget my password?"),L("لا يمكن استرجاعها. يمكنك فقط مسح كل شيء والبدء من جديد، لذلك احفظ نسخة احتياطية.","Il ne peut pas être récupéré. Il faut tout effacer, gardez donc une sauvegarde.","It cannot be recovered. You would have to erase everything, so keep a backup.")],
+  [L("هل تطلب Vault دفع أموال؟","Vault demande-t-il un paiement ?","Does Vault ask me to pay?"),L("لا يوجد في Vault أي اشتراك أو صفحة دفع.","Vault n’a ni abonnement ni page de paiement.","Vault has no subscription and no payment screen.")],
+  [L("كيف أغيّر اللغة أو العملة؟","Comment changer la langue ou la devise ?","How do I change language or currency?"),L("من صفحة الإعدادات أسفل القائمة.","Dans les réglages, en bas du menu.","In Settings, at the bottom of the menu.")],
+  [L("هل يتم تحويل العملات تلقائياً؟","Les devises sont-elles converties ?","Are currencies converted automatically?"),L("لا. كل مبلغ يبقى بعملة حسابه.","Non. Chaque montant garde la devise de son compte.","No. Each amount stays in its account’s currency.")],
+  [L("هل يمكنني إضافة أكثر من بطاقة؟","Puis-je ajouter plusieurs cartes ?","Can I add more than one card?"),L("نعم، أضف كل واحدة كحساب، مع آخر 4 أرقام فقط إن أردت.","Oui, une par compte, avec les 4 derniers chiffres si vous voulez.","Yes, add each as an account, with only the last 4 digits if you like.")],
+  [L("هل زر «دفع» يدفع الفاتورة فعلاً؟","« Payer » règle-t-il vraiment la facture ?","Does “Pay” really pay the bill?"),L("لا، يسجّلها فقط كمصروف.","Non, il note seulement la dépense.","No, it only records the expense.")],
+  [L("هل يمكنني استيراد كشف البنك؟","Puis-je importer mon relevé ?","Can I import a bank statement?"),L("نعم، ملف CSV بالأعمدة date و amount و description.","Oui, un CSV avec les colonnes date, amount et description.","Yes, a CSV file with date, amount and description columns.")],
+  [L("هل يعمل على الهاتف؟","Ça marche sur téléphone ?","Does it work on a phone?"),L("نعم، التصميم يتأقلم مع الشاشة الصغيرة.","Oui, la mise en page s’adapte aux petits écrans.","Yes, the layout adapts to small screens.")]];
+ const bars=[46,62,50,74,58,82,66,92].map((h,i)=>'<i class="'+(i===7?"hi":"")+'" style="--h:'+h+'%;--d:'+(.7+i*.08)+'s"></i>').join("");
+ const arc=(c,len,off)=>'<circle r="15.915" cx="21" cy="21" fill="none" stroke="'+c+'" stroke-width="5" stroke-dasharray="'+len+' '+(100-len)+'" stroke-dashoffset="'+off+'"/>';
+ const kpi=(c,t,n)=>'<div style="--c:'+c+'"><small>'+t+'</small><b data-count="'+n+'">$'+n.toLocaleString("en-US")+'</b></div>';
+ const logo=$("aside .brand svg").outerHTML;
+ return '<div class="wrap"><div class="top">'+logo+'<span>Vault</span>'+(logged?btn("logout",L("تسجيل الخروج","Se déconnecter","Log out")):btn("login",L("تسجيل الدخول","Connexion","Log in"))+btn("signup",L("إنشاء حساب","Créer un compte","Sign up"),"","pri"))+'</div>'
+ +'<div class="hero"><div class="pill">'+L("بدون رقم بطاقة","Sans numéro de carte","No card number needed")+'</div><h1>'+L("أموالك واضحة <em>أمام عينيك</em>","Votre argent, <em>enfin clair</em>","Your money, <em>finally clear</em>")+'</h1><p>'+L("تابع مصروفاتك، خطط ميزانيتك، وشاهد إحصائياتك في لوحة واحدة.","Suivez vos dépenses, planifiez votre budget et lisez vos statistiques sur un seul écran.","Track your spending, plan your budget and see your statistics on one screen.")+'</p><div class="btns">'+go()+demoBtn+'</div></div>'
+ +'<div class="stage"><div class="mock" aria-hidden="true"><div class="mhead"><i></i><i></i><i></i><span>'+L("أرقام توضيحية","Chiffres d’exemple","Sample figures")+'</span></div><div class="mk">'+kpi("#a8f06a",L("الدخل","Revenus","Income"),4200)+kpi("#ff7d7d",L("المصروفات","Dépenses","Expenses"),2650)+kpi("#5ee6c8",L("الادخار","Épargne","Savings"),1550)+'</div><div class="mb"><div class="mbars">'+bars+'</div><div class="mdonut"><svg viewBox="0 0 42 42">'+arc("#a8f06a",48,25)+arc("#5ee6c8",24,-23)+arc("#f2c96b",16,-47)+arc("#ff7d7d",12,-63)+'</svg></div></div></div>'
+ +'<div class="float f1" aria-hidden="true">'+L("هدف الادخار","Objectif d’épargne","Savings goal")+'<b class="up">72%</b></div><div class="float f2" aria-hidden="true">'+L("فاتورة قريبة","Facture proche","Bill due soon")+'<b class="warn num">$45.00</b></div></div>'
+ +'<div class="sec"><h2 class="rv">'+L("كل ما تحتاجه لميزانيتك","Tout pour votre budget","Everything your budget needs")+'</h2><div class="feat">'+feats.map(([d,t,x],i)=>'<div class="card rv" style="transition-delay:'+(i%3)*.1+'s">'+icon(d)+'<h3>'+t+'</h3><p>'+x+'</p></div>').join("")+'</div></div>'
+ +'<div class="sec steps"><h2 class="rv">'+L("ثلاث خطوات فقط","En trois étapes","Three simple steps")+'</h2><div class="feat">'+steps.map(([t,x],i)=>'<div class="card rv" style="transition-delay:'+i*.15+'s"><b>'+(i+1)+'</b><h3>'+t+'</h3><p>'+x+'</p></div>').join("")+'</div></div>'
+ +'<div class="sec"><h2 class="rv">'+L("أسئلة قبل أن تبدأ","Avant de commencer","Before you start")+'</h2>'+faq.map(([t,x])=>'<details class="rv"><summary>'+t+'</summary><p>'+x+'</p></details>').join("")+'</div>'
+ +'<div class="foot">Vault</div></div>';
+}
+/* reveal on scroll and count-up figures */
+let watcher=null;
+function animateLanding(){
+ if(watcher)watcher.disconnect();
+ const items=document.querySelectorAll("#landing .rv");
+ if(!("IntersectionObserver" in window)){items.forEach(e=>e.classList.add("in"));return}
+ watcher=new IntersectionObserver(list=>list.forEach(x=>{if(x.isIntersecting){x.target.classList.add("in");watcher.unobserve(x.target);setTimeout(()=>x.target.style.transitionDelay="",1000)}}),{threshold:.12});
+ items.forEach(e=>watcher.observe(e));
+ if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+ document.querySelectorAll("#landing [data-count]").forEach(el=>{
+  const end=+el.dataset.count;let t0=0;
+  const step=t=>{t0=t0||t;const p=Math.min((t-t0)/1600,1);el.textContent="$"+Math.round(end*(1-Math.pow(1-p,3))).toLocaleString("en-US");if(p<1)requestAnimationFrame(step)};
+  requestAnimationFrame(step);
+ });
+}
+const PAGES={dashboard:["لوحة التحكم","Tableau de bord"],analytics:["الإحصائيات","Statistiques"],transactions:["العمليات","Opérations"],accounts:["الحسابات","Comptes"],budgets:["الميزانية","Budgets"],bills:["الفواتير","Factures"],goals:["أهداف الادخار","Objectifs"],settings:["الإعدادات","Réglages"],help:["المساعدة","Aide"]};
+function renderWho(){
+ $("#who").innerHTML='<b>'+esc(S.name||L("مستخدم","Utilisateur"))+'</b>'+(saveError?'<span class="down">'+L("غير محفوظ","Non enregistré")+'</span>':mode==="cloud"?L("محفوظ في مساحتك الخاصة","Enregistré dans votre espace privé"):mode==="local"?L("محفوظ في هذا المتصفح","Enregistré dans ce navigateur"):L("لا يتم الحفظ","Aucun enregistrement"));
+}
+function render(){
+ document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";
+ $("#landing").hidden=!home;$(".app").hidden=home;
+ if(home){
+  const key=[lang,mode,logged,!!S.auth,!S.tx.length&&!S.bills.length&&!S.goals.length].join();
+  if(key!==landKey){landKey=key;$("#landing").innerHTML=landing();animateLanding()}
+  return;
+ }
+ landKey="";
+ const low=["settings","help"],links=f=>Object.entries(PAGES).filter(([k])=>f(k)).map(([k,v])=>'<button data-a="go" data-id="'+k+'" class="'+(k===page?"on":"")+'">'+L(...v)+'</button>').join("");
+ $("#nav").innerHTML=links(k=>!low.includes(k));$("#nav2").innerHTML=links(k=>low.includes(k));
+ $("#title").textContent=L(...PAGES[page]);$("#monthName").textContent=month;
+ $("#quick").placeholder=L("بحث سريع (Ctrl+K)","Recherche (Ctrl+K)");
+ $("#notifBtn").textContent=L("التنبيهات","Alertes")+" ("+dueBills().length+")";
+ $("#expBtn").textContent=L("تصدير CSV","Exporter CSV");$("#addBtn").textContent=L("+ عملية جديدة","+ Nouvelle opération");
+ let b="";
+ if(mode==="broken")b='<div class="banner"><span>'+L("تعذّرت قراءة البيانات المحفوظة. استرجع نسخة احتياطية أو امسح البيانات من الإعدادات.","Données illisibles. Restaurez une sauvegarde ou effacez depuis les réglages.")+'</span></div>';
+ else if(S.demo)b='<div class="banner"><span>'+L("هذه بيانات وهمية للتجربة","Données fictives de démonstration")+'</span>'+btn("wipe",L("مسحها والبدء","Effacer et commencer"))+'</div>';
+ else if(!S.tx.length&&page==="dashboard")b='<div class="banner"><span>'+L("مرحباً! أضف أول عملية، أو جرّب الموقع ببيانات وهمية.","Bienvenue ! Ajoutez une opération ou essayez avec des données fictives.")+'</span>'+btn("demo",L("بيانات تجريبية","Données d’essai"))+'</div>';
+ if(!mine().length&&page!=="settings"&&page!=="help")b+='<div class="banner"><span>'+L("لا يوجد حساب بعملة ","Aucun compte en ")+S.cur+'</span>'+btn("addAcc",L("+ حساب","+ Compte"))+'</div>';
+ $("#view").innerHTML=b+VIEWS[page]();renderWho();
+}
+
+/* ---------- dialogs ---------- */
+function toast(m){const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(t.h);t.h=setTimeout(()=>t.style.display="none",3500)}
+function dialog(title,fields,ok,okLabel){
+ const d=$("#dlg");
+ d.innerHTML='<form><h3>'+title+'</h3>'+fields.map(f=>{
+  const [name,label,type,val="",opts]=f;
+  if(type==="note")return '<p class="mut">'+label+'</p>';
+  return '<label for="f_'+name+'">'+label+'</label>'+(type==="select"?'<select id="f_'+name+'" name="'+name+'">'+opts.map(([v,t])=>'<option value="'+esc(v)+'"'+(v===val?" selected":"")+'>'+esc(t)+'</option>').join("")+'</select>':'<input id="f_'+name+'" name="'+name+'" type="'+(type==="money"?"text":type)+'"'+(type==="money"?' inputmode="decimal"':"")+' value="'+esc(val)+'" maxlength="60">')}).join("")
+ +'<p class="down" id="err"></p><div class="act"><button type="button" id="cancel">'+L("إلغاء","Annuler")+'</button><button class="pri">'+(okLabel||L("حفظ","Enregistrer"))+'</button></div></form>';
+ d.querySelector("#cancel").onclick=()=>d.close();
+ let busy=false;
+ d.querySelector("form").onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;const form=e.target,err=await ok(Object.fromEntries(new FormData(form)));busy=false;if(!d.contains(form))return;if(err)d.querySelector("#err").textContent=err;else d.close()};
+ d.showModal();
+}
+const confirmDo=(msg,fn)=>dialog(L("تأكيد","Confirmation"),[["",msg,"note"]],()=>{fn();save()},L("تأكيد","Confirmer"));
+const bad=()=>L("أدخل مبلغاً صحيحاً أكبر من صفر","Saisissez un montant valide supérieur à zéro");
+const accOpts=(list=S.accounts)=>list.map(a=>[a.id,a.name+" ("+a.cur+")"]);
+const needAcc=()=>{if(mine().length)return false;toast(L("أضف أولاً حساباً بعملة ","Ajoutez d’abord un compte en ")+S.cur);accForm();return true};
+function setCur(c){
+ if(!CURS.includes(c))return;
+ /* nothing recorded yet: the starting accounts simply take the new currency */
+ if(!S.tx.length&&!S.bills.length&&!S.goals.length&&!Object.keys(S.budgets).length&&S.accounts.every(a=>!a.open))S.accounts.forEach(a=>a.cur=c);
+ S.cur=c;fAcc="";save();
+}
+
+function txForm(t){
+ if(!t&&needAcc())return;
+ const type=t?t.type:"expense";
+ const cats=ty=>(ty==="income"?INC:EXP).map(k=>[k,cat(k)]);
+ dialog(t?L("تعديل العملية","Modifier"):L("عملية جديدة","Nouvelle opération"),[
+  ["type",L("النوع","Type"),"select",type,[["expense",L("مصروف","Dépense")],["income",L("دخل","Revenu")],["transfer",L("تحويل بين حساباتي","Virement entre mes comptes")]]],
+  ["amount",L("المبلغ","Montant"),"money",t?t.amount/1000:""],
+  ["cat",L("الفئة","Catégorie"),"select",t?t.cat:"food",cats(type)],
+  ["acc",L("من / إلى الحساب","Compte"),"select",t?t.acc:mine()[0].id,accOpts()],
+  ["to",L("الحساب المستقبِل (للتحويل فقط)","Compte destinataire (virement)"),"select",t&&t.to||(S.accounts[1]||S.accounts[0]).id,accOpts()],
+  ["toAmt",L("المبلغ المستلَم (إذا اختلفت العملة)","Montant reçu (si la devise diffère)"),"money",t&&t.toAmt?t.toAmt/1000:""],
+  ["date",L("التاريخ","Date"),"date",t?t.date:today()],
+  ["note",L("وصف (اختياري)","Libellé (facultatif)"),"text",t?t.note:""]
+ ],v=>{
+  const amount=parseAmt(v.amount,acur(v.acc));if(!(amount>0))return bad();
+  let toAmt=0;
+  if(v.type==="transfer"){toAmt=acur(v.acc)===acur(v.to)?amount:parseAmt(v.toAmt,acur(v.to));if(!(toAmt>0))return L("العملتان مختلفتان: أدخل المبلغ المستلَم","Devises différentes : saisissez le montant reçu")}
+  if(!isDate(v.date))return L("اختر التاريخ","Choisissez la date");
+  if(v.type==="transfer"&&v.acc===v.to)return L("اختر حسابين مختلفين (أضف حساباً ثانياً)","Choisissez deux comptes différents (ajoutez-en un second)");
+  const o={id:t?t.id:uid(),type:v.type,amount,cat:v.type==="transfer"?"other":v.cat,acc:v.acc,to:v.type==="transfer"?v.to:"",toAmt,date:v.date,note:v.note.trim()};
+  if(t)S.tx[S.tx.findIndex(x=>x.id===t.id)]=o;else S.tx.push(o);
+  month=v.date.slice(0,7);if(acur(v.acc)!==S.cur){S.cur=acur(v.acc);fAcc=""}save();
+ });
+ $("#f_type").onchange=e=>$("#f_cat").innerHTML=cats(e.target.value).map(([v,l])=>'<option value="'+v+'">'+l+'</option>').join("");
+}
+function accForm(a){
+ dialog(L("الحساب","Compte"),[
+  ["name",L("الاسم","Nom"),"text",a?a.name:""],
+  ["kind",L("النوع","Type"),"select",a?a.kind:"bank",[["cash",L("نقدي","Espèces")],["bank",L("حساب بنكي","Banque")],["card",L("بطاقة","Carte")]]],
+  ["cur",L("العملة","Devise"),"select",a?a.cur:S.cur,curOpts()],
+  ["open",L("الرصيد الابتدائي","Solde initial"),"money",a?a.open/1000:0],
+  ["last4",L("آخر 4 أرقام من البطاقة (اختياري)","4 derniers chiffres (facultatif)"),"text",a?a.last4:""]
+ ],v=>{
+  const open=parseAmt(v.open||0,v.cur);
+  if(a&&v.cur!==a.cur&&S.tx.some(t=>t.acc===a.id||t.to===a.id))return L("لا يمكن تغيير عملة حساب فيه عمليات","Impossible de changer la devise d’un compte qui a des opérations");
+  if(!v.name.trim())return L("اكتب اسم الحساب","Donnez un nom");
+  if(Number.isNaN(open))return bad();
+  if(v.last4&&!/^\d{4}$/.test(v.last4))return L("4 أرقام فقط، وليس الرقم الكامل","4 chiffres seulement, jamais le numéro complet");
+  if(/(\d[\s-]*){12,}/.test(v.name))return L("لا تكتب رقم البطاقة","N’écrivez pas le numéro de carte");
+  const o={id:a?a.id:uid(),name:v.name.trim(),kind:v.kind,open,last4:v.last4,cur:v.cur};
+  if(a)S.accounts[S.accounts.findIndex(x=>x.id===a.id)]=o;else S.accounts.push(o);
+  S.cur=o.cur;fAcc="";save();
+ });
+}
+
+/* ---------- files ---------- */
+async function download(filename,text,type){
+ try{
+  const d=window.claude&&window.claude.use?await claude.use("downloads"):null;
+  if(d)await d.save({filename,data:new Blob([text],{type})});
+  else{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type}));a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+  toast(L("تم تجهيز الملف","Fichier prêt"));
+ }catch(e){toast(L("لم يتم التنزيل","Téléchargement non effectué"))}
+}
+const cell=s=>{s=String(s);if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
+function pick(accept,fn){const f=$("#file");f.accept=accept;f.value="";f.onchange=async()=>{const x=f.files[0];if(!x)return;if(x.size>2e6){toast(L("الملف كبير جداً","Fichier trop volumineux"));return}fn(await x.text())};f.click()}
+function parseCsv(text){
+ const first=text.split(/\r?\n/)[0],sep=first.includes(";")?";":",";
+ const rows=[];let r=[],c="",quoted=false;
+ for(let i=0;i<text.length;i++){const ch=text[i];
+  if(quoted){if(ch==='"'&&text[i+1]==='"'){c+='"';i++}else if(ch==='"')quoted=false;else c+=ch}
+  else if(ch==='"')quoted=true;else if(ch===sep){r.push(c);c=""}else if(ch==="\n"){r.push(c);rows.push(r);r=[];c=""}else if(ch!=="\r")c+=ch}
+ if(c||r.length){r.push(c);rows.push(r)}
+ return rows;
+}
+function importCsv(text){
+ const rows=parseCsv(text.replace(/^﻿/,"")),h=(rows.shift()||[]).map(x=>x.trim().toLowerCase());
+ const di=h.indexOf("date"),ai=h.indexOf("amount"),ni=h.indexOf("description");
+ if(di<0||ai<0){toast(L("يجب وجود عمودي date و amount","Colonnes date et amount obligatoires"));return}
+ if(needAcc())return;
+ const target=mine()[0],list=[];
+ for(const r of rows){const date=(r[di]||"").trim(),n=parseAmt(r[ai]);if(!isDate(date)||!n)continue;
+  list.push({id:uid(),date,type:n<0?"expense":"income",amount:Math.abs(n),cat:"other",acc:target.id,to:"",toAmt:0,note:str((r[ni]||"").trim())})}
+ if(!list.length){toast(L("لم نجد أي سطر صالح","Aucune ligne valide"));return}
+ const skipped=rows.filter(r=>r.join("").trim()).length-list.length;
+ const acc=esc(target.name+" ("+target.cur+")"),n=list.length;
+ confirmDo({ar:"إضافة "+n+" عملية إلى «"+acc+"»؟ أسطر مرفوضة: "+skipped,fr:"Ajouter "+n+" opérations à « "+acc+" » ? Lignes ignorées : "+skipped,en:"Add "+n+" transactions to “"+acc+"”? Rows skipped: "+skipped}[lang],()=>{S.tx.push(...list);month=list.map(t=>t.date).sort().pop().slice(0,7)});
+}
+function demo(){
+ const s=fresh();s.lang=lang;s.cur=S.cur;s.accounts[0].cur=S.cur;s.name=S.name;s.demo=true;
+ s.accounts.push({id:"bank",name:L("البنك","Banque"),kind:"bank",open:800000,last4:"",cur:S.cur});
+ const cur=today().slice(0,7);
+ for(let i=5;i>=0;i--){const m=shift(cur,-i);
+  const add=(day,type,a,c)=>{const date=m+"-"+pad(day);if(date<=today())s.tx.push({id:uid(),date,type,amount:a*1000,cat:c,acc:type==="income"?"bank":"cash",to:"",note:""})};
+  s.accounts[0].open=3000000;
+  add(1,"income",1500+i*20,"salary");add(2,"expense",450,"home");add(4,"expense",120+i*15,"food");add(6,"expense",60,"transport");add(7,"expense",90+i*5,"bills");add(8,"expense",40+i*12,"fun")}
+ s.budgets={food:300000,fun:100000,transport:80000};
+ const due=shift(cur,1)+"-05";
+ s.bills=[{id:uid(),name:L("الإنترنت","Internet"),amount:45000,due,day:5,monthly:true,paid:false,cur:s.cur}];
+ s.goals=[{id:uid(),name:L("حاسوب جديد","Nouvel ordinateur"),target:2500000,saved:900000,cur:s.cur}];
+ s.budgets={[s.cur]:s.budgets};
+ s.auth=S.auth;s.tour=S.tour;S=s;month=cur;save();
+}
+
+/* ---------- account lock (stored with the data, password kept only as a salted hash) ---------- */
+let logged=false;
+const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
+async function hashPw(pw,salt){
+ const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveBits"]);
+ return hex(await crypto.subtle.deriveBits({name:"PBKDF2",salt:new TextEncoder().encode(salt),iterations:150000,hash:"SHA-256"},key,256));
+}
+function enter(){
+ home=false;page="dashboard";render();scrollTo(0,0);
+ if(!S.tour)startTour();
+}
+const userL=()=>L("اسم المستخدم","Nom d’utilisateur","Username"),passL=()=>L("كلمة السر","Mot de passe","Password");
+function signUp(){
+ if(S.auth){logIn();toast(L("يوجد حساب هنا، سجّل دخولك","Un compte existe déjà, connectez-vous","An account already exists here, please log in"));return}
+ dialog(L("إنشاء حساب","Créer un compte","Sign up"),[
+  ["",L("هذا الحساب يقفل Vault حيث تُحفظ بياناتك. لا تستعمل كلمة سر بريدك أو بنكك.","Ce compte verrouille Vault là où vos données sont enregistrées. N’utilisez pas le mot de passe de votre e-mail ou de votre banque.","This account locks Vault where your data is saved. Do not reuse your email or bank password."),"note"],
+  ["user",userL(),"text"],["pass",passL()+" (6+)","password"],["again",L("أعد كلمة السر","Répétez le mot de passe","Repeat password"),"password"]
+ ],async v=>{
+  const user=v.user.trim();
+  if(user.length<2)return L("اسم المستخدم قصير","Nom trop court","Username is too short");
+  if(v.pass.length<6)return L("6 أحرف على الأقل","6 caractères au minimum","At least 6 characters");
+  if(v.pass!==v.again)return L("كلمتا السر مختلفتان","Les mots de passe diffèrent","Passwords do not match");
+  const salt=uid()+hex(crypto.getRandomValues(new Uint8Array(16)));
+  let hash;try{hash=await hashPw(v.pass,salt)}catch(e){return L("متصفحك لا يدعم ذلك","Navigateur non compatible","Your browser does not support this")}
+  S.auth={user,salt,hash};S.name=S.name||user;logged=true;save();enter();
+ },L("إنشاء حساب","Créer","Sign up"));
+}
+function logIn(){
+ if(!S.auth){signUp();toast(L("لا يوجد حساب بعد، أنشئ واحداً","Pas encore de compte, créez-en un","No account yet, create one"));return}
+ dialog(L("تسجيل الدخول","Connexion","Log in"),[["user",userL(),"text"],["pass",passL(),"password"]],async v=>{
+  if(v.user.trim()!==S.auth.user||await hashPw(v.pass,S.auth.salt)!==S.auth.hash)return L("اسم المستخدم أو كلمة السر خطأ","Identifiants incorrects","Wrong username or password");
+  logged=true;landKey="";enter();
+ },L("دخول","Se connecter","Log in"));
+ const forgot=document.createElement("button");
+ forgot.type="button";forgot.dataset.a="forgot";forgot.textContent=L("نسيت كلمة السر؟","Mot de passe oublié ?","Forgot password?");
+ $("#dlg form").appendChild(forgot);
+}
+
+/* ---------- guided tour ---------- */
+let tourAt=-1;
+const TOUR=()=>[
+ [null,L("مرحباً بك في Vault","Bienvenue dans Vault","Welcome to Vault"),L("جولة قصيرة تعرّفك على لوحتك. يمكنك تخطيها في أي وقت.","Une courte visite de votre tableau de bord. Vous pouvez la passer.","A short walk through your dashboard. You can skip it at any time.")],
+ [".month",L("غيّر الشهر","Changez de mois","Change the month"),L("استعمل السهمين لرؤية شهر سابق أو قادم.","Les flèches affichent le mois précédent ou suivant.","Use the arrows to see an earlier or later month.")],
+ ["#view .cards",L("أرقامك الأساسية","Vos chiffres clés","Your key numbers"),L("الدخل والمصروفات والادخار والرصيد.","Revenus, dépenses, épargne et solde.","Income, expenses, savings and balance.")],
+ ["#addBtn",L("أضف عملية","Ajoutez une opération","Add a transaction"),L("ابدأ من هنا: مصروف أو دخل أو تحويل. ويمكنك تعديلها أو حذفها لاحقاً.","Commencez ici : dépense, revenu ou virement. Modifiable ensuite.","Start here: an expense, income or transfer. You can edit or delete it later.")],
+ ["#view .grid .box:nth-child(1)",L("مخطط السنة","Graphique annuel","Yearly chart"),L("اضغط على عمود لاختيار شهره، وبدّل بين الدخل والمصروفات.","Cliquez une barre pour choisir le mois, et basculez entre revenus et dépenses.","Click a bar to pick its month, and switch between income and expenses.")],
+ ["#view .grid .box:nth-child(2)",L("الفواتير القادمة","Factures à venir","Upcoming bills"),L("أضف فاتورة بزر +. زر الدفع يسجّلها فقط ولا يدفع مالاً.","Ajoutez avec +. « Payer » l’enregistre seulement, sans paiement réel.","Add one with +. Pay only records it, no money is sent.")],
+ ['aside [data-id="accounts"]',L("حساباتك وبطاقاتك","Comptes et cartes","Accounts and cards"),L("أضف حساباً وحدّد رصيده وعملته، أو غيّرها.","Ajoutez un compte, son solde et sa devise.","Add an account and set or change its balance and currency.")],
+ ['aside [data-id="budgets"]',L("الميزانية","Budgets","Budgets"),L("حدّد سقفاً شهرياً لكل فئة.","Fixez un plafond mensuel par catégorie.","Set a monthly limit for each category.")],
+ ['aside [data-id="settings"]',L("غيّر اللغة والعملة","Langue et devise","Language and currency"),L("من الإعدادات تغيّر اللغة والعملة والاسم وتحفظ نسخة احتياطية.","Dans les réglages : langue, devise, nom et sauvegarde.","In Settings you change language, currency and name, and make backups.")],
+ ['aside [data-id="help"]',L("أنت جاهز","Vous êtes prêt","You are ready"),L("يمكنك إعادة هذه الجولة من صفحة المساعدة.","Relancez cette visite depuis l’aide.","You can replay this tour from the Help page.")]];
+function startTour(){page="dashboard";render();tourAt=0;$("#tour").hidden=false;showStep()}
+function endTour(){tourAt=-1;$("#tour").hidden=true;if(!S.tour){S.tour=true;save()}}
+function showStep(){
+ const list=TOUR(),[sel,title,text]=list[tourAt];
+ $("#tourCard").innerHTML='<small class="mut num">'+(tourAt+1)+" / "+list.length+'</small><h3>'+title+'</h3><p>'+text+'</p><div class="dots">'+list.map((_,i)=>'<i class="'+(i===tourAt?"on":"")+'"></i>').join("")+'</div><div class="act">'+btn("tourEnd",L("تخطي","Passer","Skip"))+(tourAt?btn("tourBack",L("السابق","Retour","Back")):"")+'<button class="pri" data-a="tourNext" id="tourNext">'+(tourAt===list.length-1?L("إنهاء","Terminer","Finish"):L("التالي","Suivant","Next"))+'</button></div>';
+ const el=sel&&$(sel);
+ if(el)el.scrollIntoView({block:"center",inline:"nearest"});else scrollTo(0,0);
+ placeTour();$("#tourNext").focus({preventScroll:true});
+}
+function placeTour(){
+ if(tourAt<0)return;
+ const sel=TOUR()[tourAt][0],el=sel&&$(sel),spot=$("#spot"),card=$("#tourCard"),w=innerWidth,h=innerHeight;
+ const cw=card.offsetWidth,ch=card.offsetHeight,clamp=(v,max)=>Math.max(10,Math.min(v,max-10));
+ let x=(w-cw)/2,y=(h-ch)/2;
+ if(el){
+  const r=el.getBoundingClientRect();
+  Object.assign(spot.style,{left:r.left-6+"px",top:r.top-6+"px",width:r.width+12+"px",height:r.height+12+"px"});
+  x=r.left+r.width/2-cw/2;
+  if(r.bottom+ch+20<h)y=r.bottom+16;
+  else if(r.top-ch-20>0)y=r.top-ch-16;
+  else if(r.right+cw+20<w){x=r.right+16;y=r.top}
+  else if(r.left-cw-20>0){x=r.left-cw-16;y=r.top}
+  else y=h-ch-10;
+ }else Object.assign(spot.style,{left:w/2+"px",top:h/2+"px",width:"0px",height:"0px"});
+ card.style.left=clamp(x,w-cw)+"px";card.style.top=clamp(y,h-ch)+"px";
+}
+addEventListener("resize",placeTour);addEventListener("scroll",placeTour,{passive:true});
+addEventListener("keydown",e=>{if(e.key==="Escape"&&tourAt>=0)endTour()});
+
+/* ---------- preview follows the pointer: up looks up, down looks down ---------- */
+addEventListener("pointermove",e=>{
+ if(!home||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+ const mock=$("#landing .mock");if(!mock||innerWidth<=700)return;
+ const r=$("#landing .stage").getBoundingClientRect(),unit=v=>Math.max(-1,Math.min(1,v));
+ const cy=r.top+r.height/2,off=e.clientY-cy,dy=unit(off/Math.max(120,off<0?cy:innerHeight-cy)),dx=unit((e.clientX-(r.left+r.width/2))/(innerWidth/2));
+ mock.style.transform="rotateX("+(-dy*16).toFixed(1)+"deg) rotateY("+(dx*9).toFixed(1)+"deg)";
+},{passive:true});
+
+/* ---------- actions ---------- */
+const find=(list,id)=>S[list].find(x=>x.id===id);
+const remove=(list,id)=>confirmDo(L("هل تريد الحذف؟","Confirmer la suppression ?"),()=>S[list]=S[list].filter(x=>x.id!==id));
+const A={
+ reload:()=>location.reload(),
+ home:()=>{home=true;render();scrollTo(0,0)},
+ start:()=>{if(!S.auth)signUp();else if(!logged)logIn();else enter()},
+ tryDemo:()=>{if(S.auth&&!logged){logIn();return}demo();enter()},
+ signup:()=>signUp(),
+ login:()=>logIn(),
+ logout:()=>{logged=false;home=true;landKey="";render();scrollTo(0,0)},
+ forgot:()=>dialog(L("نسيت كلمة السر","Mot de passe oublié","Forgot password"),[["",L("لا يمكن استرجاعها. يمكنك مسح الحساب وكل البيانات نهائياً والبدء من جديد.","Il est impossible de le récupérer. Vous pouvez effacer le compte et toutes les données, puis recommencer.","It cannot be recovered. You can permanently erase the account and all data, then start again."),"note"]],()=>{const s=fresh();s.lang=lang;S=s;logged=false;fAcc="";q="";landKey="";save()},L("مسح كل شيء","Tout effacer","Erase everything")),
+ tour:()=>startTour(),
+ tourNext:()=>{if(tourAt>=TOUR().length-1)endTour();else{tourAt++;showStep()}},
+ tourBack:()=>{if(tourAt>0){tourAt--;showStep()}},
+ tourEnd:()=>endTour(),
+ useCur:c=>setCur(c),
+ go:id=>{page=id;render()},
+ prevM:()=>{month=shift(month,-1);render()},
+ nextM:()=>{month=shift(month,1);render()},
+ pickM:id=>{month=id;render()},
+ lang:id=>{lang=S.lang=id;save()},
+ notif:()=>{const d=dueBills();dialog(L("التنبيهات","Alertes"),d.length?d.map(b=>["",esc(b.name)+" — "+money(b.amount,"",b.cur)+' — <span class="num">'+b.due+"</span>","note"]):[["",L("لا توجد فواتير خلال 7 أيام","Aucune facture dans les 7 jours"),"note"]],()=>{page="bills";render()},L("فتح الفواتير","Voir les factures"))},
+ exportCsv:()=>{if(!S.tx.length){toast(L("لا توجد عمليات للتصدير","Rien à exporter"));return}
+  download("vault-transactions.csv","﻿date,amount,description,category,account,currency\n"+S.tx.map(t=>[t.date,(t.type==="expense"?"-":"")+(t.amount/1000).toFixed(dec(acur(t.acc))),cell(t.note),cell(t.type==="transfer"?"transfer → "+accName(t.to):cat(t.cat)),cell(accName(t.acc)),acur(t.acc)].join(",")).join("\n"),"text/csv")},
+ addTx:()=>txForm(),
+ editTx:id=>txForm(find("tx",id)),
+ delTx:id=>remove("tx",id),
+ addBill:()=>dialog(L("فاتورة جديدة","Nouvelle facture"),[["name",L("الاسم","Nom"),"text"],["amount",L("المبلغ","Montant"),"money"],["due",L("تاريخ الاستحقاق","Échéance"),"date",today()],["monthly",L("التكرار","Fréquence"),"select","yes",[["yes",L("كل شهر","Chaque mois")],["no",L("مرة واحدة","Une fois")]]]],v=>{
+  const amount=parseAmt(v.amount);if(!v.name.trim())return L("اكتب الاسم","Donnez un nom");if(!(amount>0))return bad();if(!isDate(v.due))return L("اختر التاريخ","Choisissez la date");
+  S.bills.push({id:uid(),name:v.name.trim(),amount,due:v.due,day:+v.due.slice(8),monthly:v.monthly==="yes",paid:false,cur:S.cur});save()}),
+ payBill:id=>{const b=find("bills",id),list=S.accounts.filter(a=>a.cur===b.cur);if(!list.length){toast(L("لا يوجد حساب بعملة ","Aucun compte en ")+b.cur);return}dialog(L("تسجيل دفع ","Payer ")+esc(b.name),[["",L("سيُسجَّل مصروف في Vault فقط، ولا يتم أي دفع حقيقي.","Une dépense sera notée dans Vault. Aucun paiement réel n’est effectué."),"note"],["acc",L("من حساب","Depuis le compte"),"select",list[0].id,accOpts(list)]],v=>{
+  S.tx.push({id:uid(),date:today(),type:"expense",amount:b.amount,cat:"bills",acc:v.acc,to:"",toAmt:0,note:b.name});
+  if(b.monthly){const m=shift(b.due.slice(0,7),1),[y,mo]=m.split("-").map(Number);b.due=m+"-"+pad(Math.min(b.day,new Date(y,mo,0).getDate()))}else b.paid=true;
+  save()},L("تسجيل","Noter"))},
+ delBill:id=>remove("bills",id),
+ addBudget:()=>dialog(L("ميزانية شهرية","Budget mensuel"),[["cat",L("الفئة","Catégorie"),"select","food",EXP.map(k=>[k,cat(k)])],["amount",L("الحد الشهري","Plafond mensuel"),"money"]],v=>{const a=parseAmt(v.amount);if(!(a>0))return bad();(S.budgets[S.cur]=S.budgets[S.cur]||{})[v.cat]=a;save()}),
+ delBudget:k=>confirmDo(L("حذف هذه الميزانية؟","Supprimer ce budget ?"),()=>{delete S.budgets[S.cur][k];if(!Object.keys(S.budgets[S.cur]).length)delete S.budgets[S.cur]}),
+ addGoal:()=>dialog(L("هدف جديد","Nouvel objectif"),[["name",L("الاسم","Nom"),"text"],["target",L("المبلغ المطلوب","Montant visé"),"money"]],v=>{const a=parseAmt(v.target);if(!v.name.trim())return L("اكتب الاسم","Donnez un nom");if(!(a>0))return bad();S.goals.push({id:uid(),name:v.name.trim(),target:a,saved:0,cur:S.cur});save()}),
+ fundGoal:id=>dialog(L("إضافة أو سحب","Ajouter ou retirer"),[["amount",L("المبلغ (بالسالب للسحب)","Montant (négatif pour retirer)"),"money"]],v=>{const g=find("goals",id),a=parseAmt(v.amount,g.cur);if(!a)return L("أدخل مبلغاً","Saisissez un montant");if(g.saved+a<0)return L("المبلغ أكبر من المدّخر","Supérieur au montant épargné");g.saved+=a;save()}),
+ delGoal:id=>remove("goals",id),
+ addAcc:()=>accForm(),
+ editAcc:id=>accForm(find("accounts",id)),
+ delAcc:id=>{if(S.accounts.length===1||S.tx.some(t=>t.acc===id||t.to===id)){toast(L("لا يمكن حذف حساب فيه عمليات أو الحساب الوحيد","Impossible : compte utilisé ou unique"));return}fAcc="";remove("accounts",id)},
+ profile:()=>dialog(L("الاسم","Nom"),[["name",L("اسمك","Votre nom"),"text",S.name]],v=>{S.name=v.name.trim();save()}),
+ backup:()=>download("vault-backup.json",JSON.stringify({...S,auth:undefined},null,1),"application/json"),
+ restore:()=>pick(".json",text=>{let d;try{d=clean(JSON.parse(text))}catch(e){toast(L("ملف غير صالح","Fichier non valide"));return}
+  confirmDo(L("سيتم استبدال كل بياناتك الحالية. متابعة؟","Toutes les données actuelles seront remplacées. Continuer ?"),()=>{d.pref2=true;d.auth=S.auth;d.tour=S.tour;S=d;lang=d.lang;fAcc="";if(mode==="broken")mode="local"})}),
+ importCsv:()=>pick(".csv",importCsv),
+ wipe:()=>confirmDo(L("سيتم مسح كل البيانات نهائياً. متابعة؟","Toutes les données seront effacées définitivement. Continuer ?"),()=>{const s=fresh();s.lang=lang;s.cur=S.cur;s.accounts[0].cur=S.cur;s.auth=S.auth;s.tour=S.tour;S=s;fAcc="";q="";if(mode==="broken")mode="local"}),
+ demo
+};
+document.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b||(mode==="loading"&&b.dataset.a!=="reload"))return;A[b.dataset.a](b.dataset.id)});
+document.addEventListener("change",e=>{const c=e.target.dataset.c;if(c==="cur")setCur(e.target.value);if(c==="chartType"){chartType=e.target.value;render()}if(c==="fAcc"){fAcc=e.target.value;render()}});
+document.addEventListener("input",e=>{
+ if(e.target.id!=="search"&&e.target.id!=="quick")return;
+ if(mode==="loading")return;
+ q=e.target.value;
+ if(e.target.id==="quick"&&page!=="transactions"){page="transactions";render()}
+ const body=$("#txBody");if(body)body.innerHTML=txRows(page==="dashboard"?txList().slice(0,6):txList());
+ if(e.target.id==="quick"&&$("#search"))$("#search").value=q;
+});
+document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();$("#quick").focus()}});
+/* ---------- rounded, animated dropdowns on top of the native <select> ---------- */
+let menu=null,menuFor=null,menuAt=0,typed="",typedAt=0;
+function closeMenu(){if(!menu)return;menu.remove();menuFor.classList.remove("open");menuFor.setAttribute("aria-expanded","false");menu=menuFor=null}
+function mark(i){
+ const items=menu.children;menuAt=Math.max(0,Math.min(i,items.length-1));
+ [...items].forEach((x,n)=>x.classList.toggle("at",n===menuAt));
+ const el=items[menuAt];
+ if(el.offsetTop<menu.scrollTop)menu.scrollTop=el.offsetTop;
+ else if(el.offsetTop+el.offsetHeight>menu.scrollTop+menu.clientHeight)menu.scrollTop=el.offsetTop+el.offsetHeight-menu.clientHeight;
+}
+function choose(i){
+ const sel=menuFor,changed=sel.selectedIndex!==i;closeMenu();
+ sel.focus({preventScroll:true});
+ if(changed){sel.selectedIndex=i;sel.dispatchEvent(new Event("change",{bubbles:true}))}
+}
+function openMenu(sel){
+ closeMenu();if(sel.disabled||!sel.options.length)return;
+ menuFor=sel;menu=document.createElement("div");menu.className="menu";menu.setAttribute("role","listbox");menu.dir=document.documentElement.dir;
+ [...sel.options].forEach((o,i)=>{const d=document.createElement("div");d.setAttribute("role","option");d.setAttribute("aria-selected",i===sel.selectedIndex);d.textContent=o.textContent;d.onpointermove=()=>{if(menuAt!==i)mark(i)};d.onclick=e=>{e.preventDefault();e.stopPropagation();choose(i)};menu.appendChild(d)});
+ (sel.closest("dialog")||document.body).appendChild(menu);
+ const r=sel.getBoundingClientRect(),below=innerHeight-r.bottom-14,above=r.top-14,up=below<220&&above>below;
+ menu.style.minWidth=r.width+"px";menu.style.maxWidth=innerWidth-16+"px";menu.style.maxHeight=Math.min(300,up?above:below)+"px";
+ const w=menu.offsetWidth;
+ menu.style.left=Math.max(8,Math.min(r.left+r.width/2-w/2,innerWidth-w-8))+"px";
+ if(up){menu.classList.add("above");menu.style.bottom=innerHeight-r.top+6+"px"}else menu.style.top=r.bottom+6+"px";
+ sel.classList.add("open");sel.setAttribute("aria-expanded","true");sel.focus({preventScroll:true});
+ mark(sel.selectedIndex);
+}
+const toggleMenu=sel=>menuFor===sel?closeMenu():openMenu(sel);
+document.addEventListener("mousedown",e=>{
+ const sel=e.target.closest("select");
+ if(sel){e.preventDefault();toggleMenu(sel)}
+ else if(menu&&!menu.contains(e.target))closeMenu();
+},true);
+let touchY=0;
+document.addEventListener("touchstart",e=>{touchY=e.changedTouches[0].clientY},{capture:true,passive:true});
+document.addEventListener("touchend",e=>{
+ const sel=e.target.closest("select");
+ if(sel&&Math.abs(e.changedTouches[0].clientY-touchY)<10){e.preventDefault();toggleMenu(sel)}
+},{capture:true,passive:false});
+document.addEventListener("keydown",e=>{
+ const k=e.key;
+ if(menu){
+  if(k==="Tab"){closeMenu();return}
+  e.preventDefault();e.stopImmediatePropagation();
+  if(k==="Escape")closeMenu();
+  else if(k==="Enter"||k===" ")choose(menuAt);
+  else if(k==="ArrowDown")mark(menuAt+1);
+  else if(k==="ArrowUp")mark(menuAt-1);
+  else if(k==="Home")mark(0);
+  else if(k==="End")mark(menu.children.length-1);
+  else if(k.length===1){
+   typed=(Date.now()-typedAt<700?typed:"")+k.toLowerCase();typedAt=Date.now();
+   const i=[...menu.children].findIndex(x=>x.textContent.toLowerCase().startsWith(typed));if(i>=0)mark(i);
+  }
+ }else if(e.target.tagName==="SELECT"&&["Enter"," ","ArrowDown","ArrowUp"].includes(k)){e.preventDefault();openMenu(e.target)}
+},true);
+addEventListener("scroll",e=>{if(menu&&e.target!==menu)closeMenu()},true);
+addEventListener("resize",closeMenu);
+$("#dlg").addEventListener("close",closeMenu);
+const typing=t=>!!(t&&t.closest&&t.closest("input,textarea"));
+for(const type of ["copy","cut","selectstart","dragstart"])
+ document.addEventListener(type,e=>{const t=e.target.nodeType===3?e.target.parentNode:e.target;if(!typing(t)&&!typing(document.activeElement))e.preventDefault()});
+boot();
+</script>
+</body>
+</html>
