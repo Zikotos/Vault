@@ -1169,5 +1169,12 @@ details{background:#fff;border:var(--b);border-radius:14px;box-shadow:var(--sh-s
 }
 .logo svg,.brand svg,.top svg{filter:none!important}
 </style>
+<style>/*mobile-fix*/
+html,body{overflow-x:hidden;overflow-x:clip;max-width:100%}
+img,video,canvas,iframe{max-width:100%}
+@media(max-width:900px),(max-height:500px){
+h1,h2,h3,h4,p,li{overflow-wrap:break-word}
+input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{font-size:16px!important;max-width:100%}
+}@media(max-width:800px){.nav{flex-direction:row!important;flex-wrap:wrap!important;overflow:visible!important}.nav button,.nav button:hover{flex:1 1 auto;min-width:0!important;padding:9px 10px!important}.app,.app>*{min-width:0;max-width:100%}.bars{overflow-x:auto}}</style>
 </body>
 </html>
